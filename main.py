@@ -18,7 +18,7 @@ from theme import STYLE
 GREEN = '#23734d'
 AMBER = '#a95113'
 BLUE = '#176c99'
-MEMBERS = ()
+STUDENT = None
 
 
 def label(text, role):
@@ -588,10 +588,10 @@ class Dashboard(QMainWindow):
         self.humidity = Readout('Độ ẩm', 'humidity', '%', 'Độ ẩm tương đối', '#000000')
         for readout in (self.temp, self.humidity):
             layout.addWidget(readout, 1)
-        layout.addWidget(self.build_team_card(), 2)
+        layout.addWidget(self.build_student_card(), 2)
         return layout
 
-    def build_team_card(self):
+    def build_student_card(self):
         card = panel()
         row = QHBoxLayout(card)
         row.setContentsMargins(12, 8, 12, 8)
@@ -600,8 +600,10 @@ class Dashboard(QMainWindow):
         details.setSpacing(2)
         school = label('ĐH Sư phạm Kỹ thuật TP.HCM', 'cardLabel')
         details.addWidget(school)
-        for name, student_id in MEMBERS:
-            details.addWidget(label(f'{name}  ·  {student_id}', 'small'))
+        if STUDENT:
+            name, student_id = STUDENT
+            details.addWidget(label(name, 'deviceName'))
+            details.addWidget(label(f'MSSV {student_id}', 'small'))
         row.addLayout(details, 1)
         return card
 
