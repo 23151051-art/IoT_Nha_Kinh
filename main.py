@@ -5,7 +5,7 @@ from os import environ
 from pathlib import Path
 
 from PyQt5.QtCore import QPointF, QRectF, QSize, Qt, QTimer
-from PyQt5.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QLinearGradient, QPainter, QPainterPath, QPen
+from PyQt5.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PyQt5.QtWidgets import (
     QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow,
     QPushButton, QScrollArea, QShortcut, QSizePolicy, QVBoxLayout, QWidget,
@@ -18,6 +18,7 @@ from theme import STYLE
 GREEN = '#23734d'
 AMBER = '#a95113'
 BLUE = '#176c99'
+MEMBERS = ()
 
 
 def label(text, role):
@@ -473,7 +474,7 @@ class Dashboard(QMainWindow):
         footer.addWidget(self.last_sample)
         outer.addLayout(footer)
         self.refresh_charts()
-        self.refresh_device_count()
+        self.all_off.setEnabled(False)
         self.timer.start()
 
     def build_header(self):
@@ -511,10 +512,30 @@ class Dashboard(QMainWindow):
         layout.setSpacing(14)
         self.temp = Readout('Nhiệt độ', 'temperature', '°C', 'Nhiệt độ không khí', '#000000')
         self.humidity = Readout('Độ ẩm', 'humidity', '%', 'Độ ẩm tương đối', '#000000')
-        self.count = Readout('Thiết bị đang bật', 'power', '/ 4', 'Điều khiển thủ công', GREEN)
-        for readout in (self.temp, self.humidity, self.count):
+        for readout in (self.temp, self.humidity):
             layout.addWidget(readout, 1)
+        layout.addWidget(self.build_team_card(), 2)
         return layout
+
+    def build_team_card(self):
+        card = panel()
+        row = QHBoxLayout(card)
+        row.setContentsMargins(12, 8, 12, 8)
+        row.setSpacing(10)
+        logo = QLabel()
+        logo.setAccessibleName('Logo UTE')
+        logo.setPixmap(QPixmap(str(Path(__file__).with_name('logo_ute.png'))).scaled(
+            65, 65, Qt.KeepAspectRatio, Qt.SmoothTransformation
+        ))
+        row.addWidget(logo, 0, Qt.AlignVCenter)
+        details = QVBoxLayout()
+        details.setSpacing(2)
+        school = label('ĐH Sư phạm Kỹ thuật TP.HCM', 'cardLabel')
+        details.addWidget(school)
+        for name, student_id in MEMBERS:
+            details.addWidget(label(f'{name}  ·  {student_id}', 'small'))
+        row.addLayout(details, 1)
+        return card
 
     def build_charts(self):
         card = panel()
@@ -564,12 +585,7 @@ class Dashboard(QMainWindow):
             self.fan_indicator.set_running(enabled)
         elif key == 'light':
             self.light_indicator.set_active(enabled)
-        self.refresh_device_count()
-
-    def refresh_device_count(self):
-        enabled = sum(self.model.devices.values())
-        self.count.value.setText(str(enabled))
-        self.all_off.setEnabled(enabled > 0)
+        self.all_off.setEnabled(any(self.model.devices.values()))
 
     def turn_off(self):
         for device in self.devices.values():
