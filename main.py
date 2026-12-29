@@ -5,7 +5,7 @@ from os import environ
 from pathlib import Path
 
 from PyQt5.QtCore import QPointF, QRectF, QSize, Qt, QTimer
-from PyQt5.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PyQt5.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QLinearGradient, QPainter, QPainterPath, QPen
 from PyQt5.QtWidgets import (
     QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow,
     QPushButton, QScrollArea, QShortcut, QSizePolicy, QVBoxLayout, QWidget,
@@ -150,6 +150,25 @@ class FanIndicator(Icon):
             self.angle = 0
         self.update()
 
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        running = self.animation.isActive()
+        painter.setBrush(QColor('#daf6f4' if running else '#edf3f9'))
+        painter.drawEllipse(QRectF(3, 3, 42, 42))
+        painter.translate(24, 24)
+        painter.rotate(self.angle)
+        colors = ('#2faaa3', '#55c8c1', '#208d9c') if running else ('#719ab1', '#9ab7c9', '#638ba5')
+        for color in colors:
+            blade = QPainterPath(QPointF(1, -2))
+            blade.cubicTo(-5, -16, 1, -20, 9, -15)
+            blade.cubicTo(15, -10, 8, -4, 3, 1)
+            painter.fillPath(blade, QColor(color))
+            painter.rotate(120)
+        painter.setBrush(QColor('#285675'))
+        painter.drawEllipse(QPointF(0, 0), 4.3, 4.3)
+
 
 class DeviceIndicator(Icon):
     def __init__(self, kind, name):
@@ -163,6 +182,61 @@ class DeviceIndicator(Icon):
         self.setToolTip(caption)
         self.setAccessibleName(caption)
         self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        if self.kind == 'light':
+            self.draw_bulb(painter)
+        else:
+            self.draw_pump(painter)
+
+    def draw_bulb(self, painter):
+        painter.setPen(Qt.NoPen)
+        if self.active:
+            painter.setBrush(QColor('#fff1b5'))
+            painter.drawEllipse(QRectF(5, 3, 38, 38))
+            painter.setPen(QPen(QColor('#e29e27'), 2, Qt.SolidLine, Qt.RoundCap))
+            for start, end in [((24, 2), (24, 5)), ((7, 8), (10, 11)), ((38, 11), (41, 8)),
+                               ((3, 21), (7, 21)), ((41, 21), (45, 21))]:
+                painter.drawLine(QPointF(*start), QPointF(*end))
+        glass = QPainterPath(QPointF(18, 35))
+        glass.cubicTo(18, 29, 11, 28, 11, 20)
+        glass.cubicTo(11, 5, 37, 5, 37, 20)
+        glass.cubicTo(37, 28, 30, 29, 30, 35)
+        glass.closeSubpath()
+        painter.fillPath(glass, QColor('#ffd25f' if self.active else '#c9dbe9'))
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor('#ffffff'))
+        painter.drawEllipse(QRectF(16, 14, 5, 8))
+        painter.setBrush(QColor('#62798c'))
+        painter.drawRoundedRect(QRectF(18, 34, 12, 8), 3, 3)
+        painter.setPen(QPen(QColor('#edf4f9'), 1.2, Qt.SolidLine, Qt.RoundCap))
+        painter.drawLine(20, 37, 28, 37)
+
+    def draw_pump(self, painter):
+        painter.setPen(QPen(QColor('#42618a'), 5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        pipe = QPainterPath(QPointF(28, 25))
+        pipe.lineTo(34, 25)
+        pipe.lineTo(34, 14)
+        pipe.lineTo(42, 14)
+        painter.drawPath(pipe)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor('#769dc4'))
+        painter.drawRoundedRect(QRectF(4, 19, 27, 19), 6, 6)
+        painter.setBrush(QColor('#c8e3f6'))
+        painter.drawEllipse(QRectF(10, 22, 13, 13))
+        painter.setBrush(QColor('#42618a'))
+        painter.drawEllipse(QRectF(14, 26, 5, 5))
+        painter.drawRoundedRect(QRectF(5, 37, 26, 4), 2, 2)
+        if self.active:
+            water = QPainterPath(QPointF(42, 19))
+            water.cubicTo(40, 24, 35, 28, 37, 32)
+            water.cubicTo(40, 38, 48, 34, 47, 29)
+            water.cubicTo(46, 25, 43, 22, 42, 19)
+            painter.fillPath(water, QColor('#36b8eb'))
+            painter.setBrush(QColor('#c1efff'))
+            painter.drawEllipse(QRectF(39, 27, 3, 4))
 
 
 class TemperatureFace(QWidget):
@@ -522,12 +596,6 @@ class Dashboard(QMainWindow):
         row = QHBoxLayout(card)
         row.setContentsMargins(12, 8, 12, 8)
         row.setSpacing(10)
-        logo = QLabel()
-        logo.setAccessibleName('Logo UTE')
-        logo.setPixmap(QPixmap(str(Path(__file__).with_name('logo_ute.png'))).scaled(
-            65, 65, Qt.KeepAspectRatio, Qt.SmoothTransformation
-        ))
-        row.addWidget(logo, 0, Qt.AlignVCenter)
         details = QVBoxLayout()
         details.setSpacing(2)
         school = label('ĐH Sư phạm Kỹ thuật TP.HCM', 'cardLabel')
